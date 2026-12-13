@@ -163,20 +163,32 @@ function drawEps(){
   });
 }
 
+function toHls(url){
+  // 采集站两种形态：直接给 .m3u8，或给 /play/<id> 播放页（其 m3u8 在 <playurl>/index.m3u8）
+  if (/\.m3u8(\?|$)/i.test(url)) return url;
+  return url.replace(/\/+$/,'') + '/index.m3u8';
+}
+
 function play(url, title){
   $('mask').classList.remove('on'); $('sheet').classList.remove('on');
   $('player').classList.add('on');
   $('pTitle').textContent = title;
-  $('pExt').onclick = ()=>{ location.href = url; };
+  $('pExt').onclick = ()=>{ window.open(url, '_blank'); };
   const v = $('vid');
+  const src = toHls(url);
   if (hls) { try{hls.destroy()}catch(e){} hls=null; }
   if (v.canPlayType('application/vnd.apple.mpegurl')) {
-    v.src = url; v.play().catch(()=>{});
+    v.src = src; v.play().catch(()=>{});
   } else if (window.Hls && Hls.isSupported()) {
     hls = new Hls({ maxBufferLength: 30 });
-    hls.loadSource(url); hls.attachMedia(v);
+    hls.loadSource(src); hls.attachMedia(v);
     hls.on(Hls.Events.MANIFEST_PARSED, ()=> v.play().catch(()=>{}));
-    hls.on(Hls.Events.ERROR, (e,d)=>{ if (d && d.fatal) toast('播放失败，可试「外部播放器」'); });
+    hls.on(Hls.Events.ERROR, (e,d)=>{
+      if (d && d.fatal) {
+        v.dataset.failed='1';
+        toast('这个源放不了，换一个源或点「外部播放器」');
+      }
+    });
   } else {
     toast('浏览器不支持 HLS，点「外部播放器」');
   }

@@ -60,7 +60,7 @@
     <h1>影视聚合</h1>
     <div class="stat" id="stat">加载中…</div>
   </div>
-  <input class="search" id="q" placeholder="搜片名（本地目录内搜索）">
+  <input class="search" id="q" placeholder="搜片名（本地目录内搜索，输入 666 解锁黄果）" oninput="maybeUnlock(this)">
   <div class="tabs" id="tabs"></div>
   <div class="chips" id="chips"></div>
 </header>
@@ -100,16 +100,22 @@ const $ = id => document.getElementById(id);
 
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',1800); }
 
+function maybeUnlock(el){
+  if ((el.value||'').trim() === '666') { localStorage.setItem('hg666','1'); el.value=''; toast('已解锁黄果分类'); render(); return; }
+  renderGrid();
+}
+
 function render(){
   const tabs = $('tabs'); tabs.innerHTML = '';
-  DATA.groups.forEach((g,i)=>{
+  const groups = DATA.groups.filter(g => !/黄果/.test(g.title||'') || localStorage.getItem('hg666')==='1');
+  groups.forEach((g,i)=>{
     const d = document.createElement('div');
     d.className = 'tab' + (i===0?' on':'');
     d.textContent = g.title + ' ' + g.count;
     d.onclick = ()=>{ [...tabs.children].forEach(c=>c.classList.remove('on')); d.classList.add('on'); curGroup = g; curSub = null; renderChips(); renderGrid(); };
     tabs.appendChild(d);
   });
-  curGroup = DATA.groups[0];
+  curGroup = groups[0];
   renderChips();
   renderGrid();
 }
@@ -197,6 +203,7 @@ function toHls(url){
 }
 
 function play(url, title){
+  if (curGroup && /黄果/.test(curGroup.title||'') && curItem && curItem.id) { window.open('https://db7.pqhybuxo.cc/video/' + curItem.id + '/', '_blank'); toast('已打开黄果官网播放页'); return; }
   $('mask').classList.remove('on'); $('sheet').classList.remove('on');
   $('player').classList.add('on');
   $('pTitle').textContent = title;

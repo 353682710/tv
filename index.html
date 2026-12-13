@@ -89,7 +89,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const CATALOG = 'https://cdn.jsdelivr.net/gh/353682710/tv@main/catalog2.json';
+const CATALOG = 'https://cdn.jsdelivr.net/gh/353682710/tv@main/catalog3.json';
 let DATA = null, curGroup = null, curItem = null, curSrcIdx = 0, hls = null;
 const $ = id => document.getElementById(id);
 
@@ -157,16 +157,18 @@ function drawEps(){
   $('shEpsTitle').textContent = '选集 · ' + s.siteName;
   const box = $('shEps'); box.innerHTML='';
   s.eps.forEach((e,i)=>{
-    const d = document.createElement('div'); d.className='e'; d.textContent = e.n || ('第'+(i+1)+'集');
+    const d = document.createElement('div'); d.className='e';
+    d.textContent = (e.n || ('第'+(i+1)+'集')) + (e.page ? ' ↗' : '');
     d.onclick = ()=> play(e.u, curItem.name + ' · ' + (e.n||''));
     box.appendChild(d);
   });
 }
 
 function toHls(url){
-  // 采集站两种形态：直接给 .m3u8，或给 /play/<id> 播放页（其 m3u8 在 <playurl>/index.m3u8）
+  // 直链 m3u8 直接用；/play/<id> 形态的 m3u8 在 <playurl>/index.m3u8；其余（/share/...）只能开网页
   if (/\.m3u8(\?|$)/i.test(url)) return url;
-  return url.replace(/\/+$/,'') + '/index.m3u8';
+  if (/\/play\/[^\/]+\/?$/i.test(url)) return url.replace(/\/+$/,'') + '/index.m3u8';
+  return null;
 }
 
 function play(url, title){
@@ -176,6 +178,7 @@ function play(url, title){
   $('pExt').onclick = ()=>{ window.open(url, '_blank'); };
   const v = $('vid');
   const src = toHls(url);
+  if (!src) { window.open(url,'_blank'); toast('这个源的地址只能在该站网页里播放，已帮你在新标签打开'); }
   if (hls) { try{hls.destroy()}catch(e){} hls=null; }
   if (v.canPlayType('application/vnd.apple.mpegurl')) {
     v.src = src; v.play().catch(()=>{});
@@ -216,4 +219,5 @@ fetch(CATALOG, {cache:'no-store'})
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 </body>
 </html>
+
 

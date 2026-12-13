@@ -110,11 +110,12 @@ function render(){
     tabs.appendChild(d);
   });
   curGroup = DATA.groups[0];
+  renderChips();
   renderGrid();
 }
 
 function renderChips(){
-  const box = chips; box.innerHTML='';
+  const box = document.getElementById('chips'); box.innerHTML='';
   const cnt = {};
   (curGroup.items || []).forEach(it => (it.subs||[]).forEach(s => { cnt[s] = (cnt[s]||0) + 1; }));
   const list = Object.keys(cnt).sort((a,b)=> cnt[b]-cnt[a]).slice(0,14);
